@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Novalauncher — 我的世界新一代启动器</title>
+<meta name="description" content="Novalauncher 是一款基于 WebView 打造、采用 WinUI 3 Fluent Design 设计语言的《我的世界》启动器。轻量、优雅、可扩展。" />
+<style>
+  /* ============ Fluent / WinUI 3 design tokens ============ */
+  :root {
+    --font: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+    --accent: #4cc2ff;
+    --accent-2: #75b9ff;
+    --accent-dark: #0a84ff;
+    --radius-s: 4px;
+    --radius-m: 8px;
+    --radius-l: 12px;
+    --ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+  }
+  [data-theme="dark"] {
+    --bg-0: #202020;
+    --bg-1: #272727;
+    --card: rgba(255,255,255,0.05);
+    --card-strong: rgba(255,255,255,0.08);
+    --stroke: rgba(255,255,255,0.086);
+    --stroke-strong: rgba(255,255,255,0.16);
+    --text: #ffffff;
+    --text-2: rgba(255,255,255,0.7735);
+    --text-3: rgba(255,255,255,0.5457);
+    --mica-top: #2a3542;
+    --mica-mid: #1f2733;
+    --mica-bot: #171a1f;
+    --shadow: 0 8px 32px rgba(0,0,0,0.45);
+  }
+  [data-theme="light"] {
+    --bg-0: #f3f3f3;
+    --bg-1: #fbfbfb;
+    --card: rgba(255,255,255,0.7);
+    --card-strong: rgba(255,255,255,0.85);
+    --stroke: rgba(0,0,0,0.07);
+    --stroke-strong: rgba(0,0,0,0.12);
+    --text: #1a1a1a;
+    --text-2: rgba(0,0,0,0.72);
+    --text-3: rgba(0,0,0,0.5);
+    --mica-top: #e8f0f8;
+    --mica-mid: #f0f3f7;
+    --mica-bot: #eaecef;
+    --shadow: 0 8px 32px rgba(0,0,0,0.12);
+    --accent: #0067c0;
+    --accent-2: #0a84ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background:
+      radial-gradient(1200px 700px at 12% -8%, rgba(76,194,255,0.18), transparent 60%),
+      radial-gradient(900px 600px at 95% 8%, rgba(117,185,255,0.12), transparent 55%),
+      linear-gradient(180deg, var(--mica-top), var(--mica-mid) 42%, var(--mica-bot));
+    background-attachment: fixed;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    transition: background 0.4s var(--ease), color 0.3s var(--ease);
+  }
+
+  /* ============ acrylic / mica helpers ============ */
+  .acrylic {
+    background: var(--card);
+    backdrop-filter: blur(40px) saturate(140%);
+    -webkit-backdrop-filter: blur(40px) saturate(140%);
+    border: 1px solid var(--stroke);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  /* ============ Mica title bar / nav ============ */
+  header.mica-bar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 18px;
+    padding: 0 22px; height: 56px;
+    background: var(--card);
+    backdrop-filter: blur(50px) saturate(160%);
+    -webkit-backdrop-filter: blur(50px) saturate(160%);
+    border-bottom: 1px solid var(--stroke);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 16px; }
+  .brand .logo {
+    width: 30px; height: 30px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent), #2b8cff);
+    display: grid; place-items: center; color: #fff; font-size: 16px;
+    box-shadow: 0 2px 10px rgba(76,194,255,0.5);
+  }
+  nav.links { display: flex; gap: 4px; margin-left: 8px; }
+  nav.links a {
+    color: var(--text-2); text-decoration: none; font-size: 14px;
+    padding: 7px 14px; border-radius: var(--radius-s);
+    transition: background 0.15s var(--ease), color 0.15s var(--ease);
+  }
+  nav.links a:hover { background: var(--card-strong); color: var(--text); }
+  .spacer { flex: 1; }
+  .icon-btn {
+    width: 36px; height: 34px; border-radius: var(--radius-s);
+    border: 1px solid var(--stroke); background: var(--card);
+    color: var(--text-2); cursor: pointer; font-size: 15px;
+    display: grid; place-items: center;
+    transition: background 0.15s var(--ease), transform 0.1s;
+  }
+  .icon-btn:hover { background: var(--card-strong); color: var(--text); }
+  .icon-btn:active { transform: scale(0.94); }
+
+  /* ============ buttons (Fluent) ============ */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--font); font-size: 14px; font-weight: 600;
+    padding: 9px 18px; border-radius: var(--radius-m);
+    border: 1px solid transparent; cursor: pointer;
+    transition: transform 0.12s var(--ease), filter 0.15s, box-shadow 0.15s;
+    text-decoration: none; white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+    box-shadow: 0 4px 14px rgba(76,194,255,0.35);
+  }
+  [data-theme="light"] .btn-primary { color: #fff; }
+  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-subtle {
+    background: var(--card-strong); color: var(--text);
+    border-color: var(--stroke-strong);
+  }
+  .btn-subtle:hover { background: var(--card); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0) scale(0.98); }
+  .btn-lg { padding: 13px 26px; font-size: 15px; border-radius: var(--radius-m); }
+
+  /* ============ layout ============ */
+  main { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 72px 0; }
+  .eyebrow {
+    color: var(--accent); font-weight: 700; font-size: 13px;
+    letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px;
+  }
+  h2.title { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 12px; }
+  .subtitle { color: var(--text-2); font-size: 16px; max-width: 620px; margin-bottom: 44px; }
+
+  /* ============ hero ============ */
+  .hero { padding: 90px 0 70px; }
+  .hero h1 {
+    font-size: 60px; line-height: 1.05; font-weight: 800;
+    letter-spacing: -0.02em; margin-bottom: 20px;
+  }
+  .hero h1 .grad {
+    background: linear-gradient(120deg, var(--accent), #9fd0ff 60%, var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p.lead { font-size: 19px; color: var(--text-2); max-width: 640px; margin-bottom: 32px; }
+  .hero .cta-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .hero .meta { display: flex; gap: 26px; margin-top: 30px; color: var(--text-3); font-size: 13.5px; flex-wrap: wrap; }
+  .hero .meta b { color: var(--text-2); font-weight: 600; }
+
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
+
+  /* app window mock (WinUI3 WebView launcher) */
+  .window {
+    border-radius: var(--radius-l); overflow: hidden;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--stroke-strong);
+    background: var(--bg-1);
+  }
+  .titlebar {
+    display: flex; align-items: center; gap: 8px; height: 40px;
+    padding: 0 8px 0 14px; background: var(--card-strong);
+    border-bottom: 1px solid var(--stroke); font-size: 12.5px; color: var(--text-2);
+  }
+  .titlebar .dots { display: flex; gap: 10px; margin-left: auto; }
+  .titlebar .dot { width: 30px; height: 24px; border-radius: var(--radius-s); display: grid; place-items: center; font-size: 11px; }
+  .titlebar .dot:hover { background: var(--card); }
+  .titlebar .dot.close:hover { background: #c42b1c; color: #fff; }
+  .launcher-body { display: grid; grid-template-columns: 62px 1fr; height: 300px; }
+  .rail {
+    background: var(--card); border-right: 1px solid var(--stroke);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 12px;
+  }
+  .rail .ri { width: 40px; height: 40px; border-radius: var(--radius-m); display: grid; place-items: center; font-size: 17px; color: var(--text-3); cursor: pointer; }
+  .rail .ri:hover { background: var(--card-strong); color: var(--text-2); }
+  .rail .ri.active { background: var(--accent); color: #fff; box-shadow: 0 3px 10px rgba(76,194,255,0.4); }
+  .webpane { padding: 18px; overflow: hidden; }
+  .pane-h { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+  .pane-sub { font-size: 12.5px; color: var(--text-3); margin-bottom: 16px; }
+  .modrow {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    border-radius: var(--radius-m); border: 1px solid var(--stroke);
+    background: var(--card); margin-bottom: 10px; transition: background 0.15s var(--ease);
+  }
+  .modrow:hover { background: var(--card-strong); }
+  .modthumb { width: 44px; height: 44px; border-radius: 7px; background: linear-gradient(135deg,#3a7bd5,#00d2ff); flex: none; }
+  .modthumb.b { background: linear-gradient(135deg,#7b4397,#dc2430); }
+  .modthumb.c { background: linear-gradient(135deg,#134e5e,#71b280); }
+  .modinfo { flex: 1; min-width: 0; }
+  .modname { font-size: 13.5px; font-weight: 600; }
+  .moddesc { font-size: 11.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-btn { font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: var(--radius-s); border: 1px solid var(--stroke-strong); background: var(--card-strong); color: var(--text); cursor: pointer; flex: none; }
+  .mini-btn.on { background: var(--accent); border-color: transparent; color: #fff; }
+
+  /* ============ feature cards ============ */
+  .shot {
+    border-radius: var(--radius-l); overflow: hidden;
+    border: 1px solid var(--stroke-strong);
+    box-shadow: var(--shadow);
+    background: var(--bg-1);
+  }
+  .shot img { display: block; width: 100%; height: auto; }
+  .grid { display: grid; gap: 18px; }
+  .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .card {
+    padding: 26px; border-radius: var(--radius-l);
+    transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), border-color 0.18s;
+    position: relative; overflow: hidden;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--stroke-strong); }
+  .card .ico {
+    width: 46px; height: 46px; border-radius: 11px; margin-bottom: 18px;
+    display: grid; place-items: center; font-size: 22px; color: #fff;
+    background: linear-gradient(135deg, var(--accent), #2b8cff);
+    box-shadow: 0 4px 14px rgba(76,194,255,0.35);
+  }
+  .card h3 { font-size: 18px; font-weight: 650; margin-bottom: 8px; }
+  .card p { color: var(--text-2); font-size: 14.5px; }
+
+  /* ============ downloads ============ */
+  .dl-card { display: flex; align-items: center; gap: 20px; padding: 24px 28px; margin-bottom: 16px; }
+  .os-ico { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; background: var(--card-strong); border: 1px solid var(--stroke); flex: none; }
+  .dl-meta { flex: 1; }
+  .dl-meta .os { font-size: 18px; font-weight: 650; }
+  .dl-meta .ver { font-size: 13px; color: var(--text-3); margin-top: 3px; }
+  .dl-meta .req { font-size: 12.5px; color: var(--text-2); margin-top: 6px; }
+
+  /* ============ changelog / tabs ============ */
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--stroke); margin-bottom: 28px; flex-wrap: wrap; }
+  .tab {
+    padding: 12px 18px; font-size: 14px; font-weight: 600; color: var(--text-2);
+    cursor: pointer; border: none; background: none; position: relative; font-family: var(--font);
+  }
+  .tab.active { color: var(--text); }
+  .tab.active::after {
+    content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 3px;
+    border-radius: 3px; background: var(--accent);
+    transition: transform 0.2s var(--ease);
+  }
+  .tabpanel { display: none; }
+  .tabpanel.active { display: block; animation: fade 0.3s var(--ease); }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .log-item { padding: 18px 0; border-bottom: 1px solid var(--stroke); }
+  .log-item .v { color: var(--accent); font-weight: 700; font-size: 15px; }
+  .log-item .d { color: var(--text-3); font-size: 12.5px; margin-left: 10px; }
+  .log-item ul { margin: 10px 0 0 18px; color: var(--text-2); font-size: 14px; }
+  .log-item li { margin-bottom: 5px; }
+
+  /* ============ FAQ accordion ============ */
+  .faq-item { border-radius: var(--radius-m); margin-bottom: 10px; overflow: hidden; }
+  .faq-q {
+    width: 100%; text-align: left; padding: 18px 22px; cursor: pointer;
+    background: var(--card); border: 1px solid var(--stroke); color: var(--text);
+    font-family: var(--font); font-size: 15.5px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    border-radius: var(--radius-m); transition: background 0.15s var(--ease);
+  }
+  .faq-q:hover { background: var(--card-strong); }
+  .faq-q .chev { transition: transform 0.25s var(--ease); color: var(--text-3); }
+  .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.3s var(--ease); color: var(--text-2); font-size: 14.5px; }
+  .faq-a-inner { padding: 4px 22px 18px; }
+  .faq-item.open .faq-a { max-height: 320px; }
+  .faq-item.open .chev { transform: rotate(180deg); }
+  .faq-item.open .faq-q { border-radius: var(--radius-m) var(--radius-m) 0 0; }
+
+  /* ============ CTA banner ============ */
+  .cta-banner {
+    border-radius: var(--radius-l); padding: 48px; text-align: center;
+    background:
+      radial-gradient(600px 300px at 50% -20%, rgba(76,194,255,0.25), transparent 70%),
+      var(--card);
+    border: 1px solid var(--stroke-strong);
+  }
+  .cta-banner h2 { font-size: 32px; font-weight: 800; margin-bottom: 12px; }
+  .cta-banner p { color: var(--text-2); margin-bottom: 26px; }
+
+  /* ============ footer ============ */
+  footer {
+    border-top: 1px solid var(--stroke); padding: 48px 0 32px; margin-top: 30px;
+    background: var(--card); backdrop-filter: blur(30px);
+  }
+  .foot-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .foot-grid h4 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-bottom: 14px; }
+  .foot-grid a { display: block; color: var(--text-2); text-decoration: none; font-size: 14px; margin-bottom: 9px; }
+  .foot-grid a:hover { color: var(--accent); }
+  .foot-brand p { color: var(--text-3); font-size: 13.5px; margin-top: 12px; max-width: 300px; }
+  .copyright { text-align: center; color: var(--text-3); font-size: 12.5px; margin-top: 36px; padding: 0 24px; }
+
+  /* reveal on scroll */
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    .hero-grid, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+    .grid.cols-4 { grid-template-columns: repeat(2,1fr); }
+    .hero h1 { font-size: 44px; }
+    nav.links { display: none; }
+    .foot-grid { grid-template-columns: 1fr 1fr; }
+    h2.title { font-size: 28px; }
+  }
+  @media (max-width: 560px) {
+    .grid.cols-4 { grid-template-columns: 1fr; }
+    .cta-banner { padding: 32px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== Mica Title Bar / Nav ===================== -->
+<header class="mica-bar">
+  <div class="brand">
+    <span class="logo">⛏</span>
+    <span>Novalauncher</span>
+  </div>
+  <nav class="links">
+    <a href="#features">特性</a>
+    <a href="#downloads">下载</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="themeToggle" title="切换主题" aria-label="切换主题">☾</button>
+  <a href="https://github.com/laoxia1/NovaLauncher-MinecraftLauncher" target="_blank" rel="noopener" class="btn btn-primary" style="padding:7px 16px;">立即下载</a>
+</header>
+
+<main>
+  <!-- ===================== Hero ===================== -->
+  <section class="hero">
+    <div class="hero-grid">
+      <div class="reveal">
+        <div class="eyebrow">Fluent Design · WinUI 3 · WebView</div>
+        <h1>为 <span class="grad">我的世界</span><br/>打造的新一代启动器</h1>
+        <p class="lead">Novalauncher 用 WinUI 3 的原生外壳承载 WebView 界面，融合 Fluent Design 的透明、光影与动效，带来轻盈、优雅、可深度扩展的启动体验。</p>
+        <div class="cta-row">
+          <a href="https://github.com/laoxia1/NovaLauncher-MinecraftLauncher" target="_blank" rel="noopener" class="btn btn-primary btn-lg">⬇ 免费下载 v3.2.0</a>
+          <a href="#features" class="btn btn-subtle btn-lg">了解更多 →</a>
+        </div>
+        <div class="meta">
+          <span>版本 <b>3.2.0</b></span>
+          <span>大小 <b>约 68 MB</b></span>
+          <span>系统 <b>Windows 10 / 11</b></span>
+          <span>运行库 <b>.NET 8 · WinAppSDK</b></span>
+        </div>
+      </div>
+
+      <!-- App screenshot -->
+      <div class="shot reveal">
+        <img src="launcher.png" alt="Novalauncher 启动器界面截图" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Features ===================== -->
+  <section id="features">
+    <div class="reveal">
+      <div class="eyebrow">Core Features</div>
+      <h2 class="title">一个启动器，承载整个方块世界</h2>
+      <p class="subtitle">从多版本管理到模组与整合包生态，Novalauncher 把繁琐的准备工作变成一次点击。</p>
+    </div>
+    <div class="grid cols-3">
+      <div class="card acrylic reveal">
+        <div class="ico">🗂️</div>
+        <h3>多版本 & 实例隔离</h3>
+        <p>Java 版多版本并存，每个实例独立配置、模组与存档，互不干扰。一键切换，秒级启动。</p>
+      </div>
+      <div class="card acrylic reveal">
+        <div class="ico">🧩</div>
+        <h3>模组与整合包生态</h3>
+        <p>内置 Modrinth / CurseForge 源，支持一键安装、依赖自动补全与版本冲突检测。</p>
+      </div>
+      <div class="card acrylic reveal">
+        <div class="ico">🌐</div>
+        <h3>WebView 动态内核</h3>
+        <p>界面由 WebView2 渲染，热更新即时生效；原生 WinUI 负责窗口、托盘与性能，二者各司其职。</p>
+      </div>
+      <div class="card acrylic reveal">
+        <div class="ico">🪪</div>
+        <h3>账户管理</h3>
+        <p>支持皮肤站账户与离线登录，可在设置中随时切换多个账户。</p>
+      </div>
+      <div class="card acrylic reveal">
+        <div class="ico">🔧</div>
+        <h3>可视化调优</h3>
+        <p>内存分配、JVM 参数、启动器与游戏日志实时查看，异常崩溃自动归集与提示。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Downloads ===================== -->
+  <section id="downloads">
+    <div class="reveal">
+      <div class="eyebrow">Get Started</div>
+      <h2 class="title">下载 Novalauncher</h2>
+      <p class="subtitle">免费下载，安装包为 64 位并带有数字签名。</p>
+    </div>
+    <div class="reveal">
+      <div class="dl-card acrylic">
+        <div class="os-ico">🪟</div>
+        <div class="dl-meta">
+          <div class="os">Windows 10 / 11（x64 / ARM64）</div>
+          <div class="ver">v3.2.0 · 约 68 MB · .msix / .exe 安装</div>
+          <div class="req">依赖：Windows App SDK 1.6、WebView2 运行时、.NET 8 桌面运行时</div>
+        </div>
+        <a class="btn btn-primary" href="https://github.com/laoxia1/NovaLauncher-MinecraftLauncher" target="_blank" rel="noopener">下载 Windows 版</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CTA ===================== -->
+  <section>
+    <div class="cta-banner reveal">
+      <h2>准备好重新定义你的启动体验了吗？</h2>
+      <p>免费下载 Novalauncher，几秒钟内进入你的方块世界。</p>
+      <a href="https://github.com/laoxia1/NovaLauncher-MinecraftLauncher" target="_blank" rel="noopener" class="btn btn-primary btn-lg">⬇ 立即免费下载</a>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== Footer ===================== -->
+<footer>
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <div class="brand"><span class="logo">⛏</span><span>Novalauncher</span></div>
+      <p>基于 WinUI 3 与 WebView 打造的《我的世界》启动器。轻盈、优雅、可扩展。</p>
+    </div>
+    <div>
+      <h4>产品</h4>
+      <a href="#features">功能特性</a>
+      <a href="#downloads">下载中心</a>
+    </div>
+    <div>
+      <h4>资源</h4>
+      <a href="#">开发者文档</a>
+      <a href="#">模组规范</a>
+      <a href="#">状态页</a>
+    </div>
+    <div>
+      <h4>社区</h4>
+      <a href="#">GitHub</a>
+      <a href="#">QQ 群</a>
+      <a href="#">意见反馈</a>
+    </div>
+  </div>
+  <div class="copyright">© 2026 Novalauncher · 本站为演示作品，与 Mojang / Microsoft 无隶属关系 · Minecraft 为相关权利方商标。</div>
+</footer>
+
+<script>
+  // ---------- theme toggle ----------
+  const root = document.documentElement;
+  const toggle = document.getElementById('themeToggle');
+  function applyTheme(t){ root.setAttribute('data-theme', t); toggle.textContent = t==='dark' ? '☾' : '☀'; try{localStorage.setItem('nova-theme',t);}catch(e){} }
+  let saved=null; try{saved=localStorage.getItem('nova-theme');}catch(e){}
+  applyTheme(saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light':'dark'));
+  toggle.addEventListener('click', ()=> applyTheme(root.getAttribute('data-theme')==='dark'?'light':'dark'));
+
+  // ---------- changelog tabs ----------
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelector('.tabpanel[data-panel="'+tab.dataset.tab+'"]').classList.add('active');
+    });
+  });
+
+  // ---------- faq accordion ----------
+  document.querySelectorAll('.faq-q').forEach(q=>{
+    q.addEventListener('click', ()=> q.closest('.faq-item').classList.toggle('open'));
+  });
+
+  // ---------- rail mock interaction ----------
+  document.querySelectorAll('.rail .ri').forEach(r=>{
+    r.addEventListener('click', ()=>{
+      document.querySelectorAll('.rail .ri').forEach(x=>x.classList.remove('active'));
+      r.classList.add('active');
+    });
+  });
+
+  // ---------- reveal on scroll ----------
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+  },{threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
